@@ -1415,7 +1415,9 @@ fn export_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut
     let Dialog::Export { opts, full_size, resize, preset_name, limit_kb, dir } = dlg else { return };
     // as wide as when Format was a row of buttons: its dropdowns would leave the sliders, the
     // watermark preview and the folder path narrow
-    ui.set_min_width(EXPORT_BODY_W);
+    if !frame::compact(ui.ctx()) {
+        ui.set_min_width(EXPORT_BODY_W);
+    }
     let n = app.session.selection.ids.len().max(1);
     ui.label(egui::RichText::new(crate::i18n::tr_format!("{n} photo{}", if n == 1 { "" } else { "s" }, n = n)).color(t.text_dim));
     export_preset_row(app, ui, opts, full_size, resize, limit_kb);

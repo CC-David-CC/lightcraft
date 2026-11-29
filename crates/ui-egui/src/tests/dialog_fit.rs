@@ -93,10 +93,12 @@ fn export_format_and_confirmation_remain_reachable_in_portrait() {
         let mut h = export_dialog(size);
         assert_fits(&h, &format!("Export at {size:?}"));
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, h.size);
-        assert!(screen.contains_rect(rect(&h, "button:exportFormat-1")));
-        let r = h.request("ui.clickWidget", json!({"id": "button:exportFormat-1"}), T);
-        assert_eq!(r["ok"], true, "{r}");
-        h.step();
+        for id in ["dropdown:exportFormat", "exportFormat:png"] {
+            assert!(screen.contains_rect(rect(&h, id)), "{id} at {size:?}");
+            let r = h.request("ui.clickWidget", json!({"id": id}), T);
+            assert_eq!(r["ok"], true, "{id} at {size:?}: {r}");
+            h.step();
+        }
         let Some(crate::state::Dialog::Export { opts, .. }) = &h.app.ui.dialog else { panic!("Export options should stay open") };
         assert_eq!(opts.format, lightcraft_engine::export::ExportFormat::Png);
         assert_fits(&h, &format!("PNG export at {size:?}"));
