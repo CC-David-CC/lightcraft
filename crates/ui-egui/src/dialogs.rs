@@ -295,7 +295,7 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
     let mut body_h = None;
     // before the window: drawing it closes a dropdown the click lands outside of
     let popup_was_open = egui::Popup::is_any_open(ctx);
-    let shown = egui::Window::new(crate::i18n::tr(&title))
+    let mut window = egui::Window::new(crate::i18n::tr(&title))
         .id(window_id)
         .collapsible(false)
         .resizable(import)
@@ -316,34 +316,38 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
             Dialog::LensDatabase { .. } => 440.0,
             Dialog::ManageEffects { .. } => 560.0,
             _ => 380.0,
-        })
-        .show(ctx, |ui| {
-            // Disabled, not skipped: the dialog keeps its layout and state, but a raw event in the
-            // first prompt frame cannot toggle a checkbox or press a button underneath it. The
-            // blocking library window gets the same treatment: it owns input while it is on screen,
-            // so the dialog behind it must not take focus or accept typed text either.
-            if raw_blocked {
-                ui.disable();
-            }
-            ui.spacing_mut().item_spacing.y = 8.0;
-            body_h = dialog_body(ui, (!import && !print).then_some(title.as_str()), body_max, |ui| {
-                dialog_content(app, ui, &t, body_max, &mut confirm, &mut close, &mut dlg)
-            });
-            ui.add_space(4.0);
-            // the confirm on the right with Cancel to its left (macOS and GNOME's order), filled with
-            // the accent when it is the dialog's primary action. The row spans the width the window
-            // gives its content this frame (its default width, or its content's if wider), so it
-            // reaches the edge without widening the window.
-            let row_w = ui.available_width().max(ui.min_rect().width()).max(1.0);
-            let row_h = ui.spacing().interact_size.y;
-            ui.allocate_ui_with_layout(egui::vec2(row_w, row_h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                button_row(app, ui, &dlg, &mut close, &mut confirm);
-            });
-            if import {
-                crate::import::note_dialog_bottom(ui);
-            }
-            content_w = ui.min_rect().width();
         });
+    if matches!(dlg, Dialog::Export { .. }) && frame::compact(ctx) {
+        let width = (screen.width() - 2.0 * (DIALOG_SCREEN_MARGIN + 16.0)).max(1.0);
+        window = window.default_width(width).max_width(width);
+    }
+    let shown = window.show(ctx, |ui| {
+        // Disabled, not skipped: the dialog keeps its layout and state, but a raw event in the
+        // first prompt frame cannot toggle a checkbox or press a button underneath it. The
+        // blocking library window gets the same treatment: it owns input while it is on screen,
+        // so the dialog behind it must not take focus or accept typed text either.
+        if raw_blocked {
+            ui.disable();
+        }
+        ui.spacing_mut().item_spacing.y = 8.0;
+        body_h = dialog_body(ui, (!import && !print).then_some(title.as_str()), body_max, |ui| {
+            dialog_content(app, ui, &t, body_max, &mut confirm, &mut close, &mut dlg)
+        });
+        ui.add_space(4.0);
+        // the confirm on the right with Cancel to its left (macOS and GNOME's order), filled with
+        // the accent when it is the dialog's primary action. The row spans the width the window
+        // gives its content this frame (its default width, or its content's if wider), so it
+        // reaches the edge without widening the window.
+        let row_w = ui.available_width().max(ui.min_rect().width()).max(1.0);
+        let row_h = ui.spacing().interact_size.y;
+        ui.allocate_ui_with_layout(egui::vec2(row_w, row_h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            button_row(app, ui, &dlg, &mut close, &mut confirm);
+        });
+        if import {
+            crate::import::note_dialog_bottom(ui);
+        }
+        content_w = ui.min_rect().width();
+    });
     if settings && content_w > widest + 0.5 {
         ctx.data_mut(|d| d.insert_temp(widest_id, content_w));
     }
@@ -1776,15 +1780,24 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
     // like Lightroom Classic's Export To: one folder, or each photo's own folder (not on
     // the web, where originals live in the browser's storage, not in folders)
     use lightcraft_engine::export::DestinationMode as D;
-    if !cfg!(target_arch = "wasm32") || opts.destination_mode != D::SpecificFolder {
-        choices(
-            ui,
-            "Export to",
-            "exportDestinationMode",
-            &[(D::SpecificFolder, "Specific folder"), (D::SameAsOriginal, "Same folder as original photo")],
-            &mut opts.destination_mode,
-        );
+    if cfg!(target_arch = "wasm32") {
+        // An anchor download leaves the destination to the browser. The export engine
+        // uses this directory only to form the suggested file's name.
+        opts.destination_mode = D::SpecificFolder;
+        opts.subfolder.clear();
+        if dir.is_empty() {
+            *dir = crate::control::default_export_dir();
+        }
+        field(ui, "Export to", |ui| ui.label(crate::i18n::tr("Browser downloads")));
+        return;
     }
+    choices(
+        ui,
+        "Export to",
+        "exportDestinationMode",
+        &[(D::SpecificFolder, "Specific folder"), (D::SameAsOriginal, "Same folder as original photo")],
+        &mut opts.destination_mode,
+    );
     if opts.destination_mode == D::SpecificFolder {
         field(ui, "Folder", |ui| {
             trailing_button_row(ui, |ui| {

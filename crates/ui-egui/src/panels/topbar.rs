@@ -8,6 +8,12 @@ use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::{icon_button, register};
 
+const SEARCH_MIN_WIDTH: f32 = 190.0;
+const RIGHT_RESERVE: f32 = 310.0;
+const RIGHT_MARGIN: f32 = 12.0;
+const ICON_INSET: f32 = 18.0;
+const ICON_PITCH: f32 = 40.0;
+
 /// The bar doubles as the window's title bar: dragging its empty space moves the window and a
 /// double-click acts as the system setting says. Made before the bar's widgets so they win the click.
 fn window_handle(ui: &mut egui::Ui, bar: Rect) {
@@ -34,24 +40,30 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     let sheet = app.integrated_titlebar && !app.window_is_fullscreen && app.ui.dialog.is_some();
     let slot = sheet.then(|| ui.ctx().layer_painter(ui.layer_id()).add(egui::Shape::Noop));
     let fill = if sheet { egui::Color32::TRANSPARENT } else { t.chrome };
+    let stacked = !app.integrated_titlebar && ui.available_width() < SEARCH_MIN_WIDTH + 2.0 * (RIGHT_MARGIN + RIGHT_RESERVE);
+    let height = if stacked { 2.0 * t.top_bar_h.max(44.0) } else { t.top_bar_h };
     let panel = egui::Panel::top("top_bar")
-        .exact_size(t.top_bar_h)
+        .exact_size(height)
         .frame(egui::Frame::NONE.fill(fill).inner_margin(egui::Margin { left, right: 12, top: 0, bottom: 0 }))
         .show(ui, |ui| {
             crate::widgets::announce_region(ui, egui::accesskit::Role::Toolbar, crate::i18n::tr("Top bar"));
             let full = ui.max_rect();
+            if stacked {
+                stacked_controls(app, ui, &t, full);
+                return;
+            }
             // The whole bar, its margins included. The search field is centred on this and not on
             // `full`, which is only what the margins leave: on macOS the left margin holds the
             // traffic lights' room, and full screen gives that room back. Centring on `full` moved
             // the field, and changed its width, every time that room changed (issue #2365).
-            let bar = Rect::from_min_max(pos2(full.left() - left as f32, full.top()), pos2(full.right() + 12.0, full.bottom()));
+            let bar = Rect::from_min_max(pos2(full.left() - left as f32, full.top()), pos2(full.right() + RIGHT_MARGIN, full.bottom()));
             // The field stops short of the filter icon and the seven icons on the right; centred,
             // it is twice the room between the window's centre and them.
-            let mut sw = 640.0f32.min(2.0 * (full.right() - 310.0 - bar.center().x)).max(190.0);
+            let mut sw = 640.0f32.min(2.0 * (full.right() - RIGHT_RESERVE - bar.center().x)).max(SEARCH_MIN_WIDTH);
             if !app.native_menu {
                 // leave room for the in-window menus left of the (centred) search field
                 let menus_right = full.left() + 140.0 + crate::menubar::bar_width(ui) + 24.0;
-                sw = sw.min(2.0 * (bar.center().x - menus_right)).max(190.0);
+                sw = sw.min(2.0 * (bar.center().x - menus_right)).max(SEARCH_MIN_WIDTH);
             }
             let search_left = bar.center().x - sw / 2.0;
             let sr = Rect::from_center_size(pos2(bar.center().x, full.center().y), vec2(sw, 28.0));
@@ -61,12 +73,32 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             nav_buttons(app, ui, search_left);
             search_field(app, ui, &t, sr);
             filter_button(app, ui, &t, sr);
-            let x = right_icons(app, ui, &t, full);
+            let x = right_icons(app, ui, &t, full, &[]);
             appearance_button(app, ui, &t, full, x);
         });
     if let Some(slot) = slot {
         ui.ctx().layer_painter(ui.layer_id()).set(slot, egui::Shape::rect_filled(panel.response.rect, 0.0, t.chrome));
     }
+}
+
+/// Make room for both search and editing actions without covering the navigation or menu.
+fn stacked_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) {
+    let primary = ["share", "import", "bell"];
+    let secondary = ["discord", "cloud", "help"];
+    let top = Rect::from_min_max(full.min, pos2(full.right(), full.center().y));
+    let bottom = Rect::from_min_max(pos2(full.left(), full.center().y), full.max);
+    let menu_room = top.right() - ICON_PITCH * primary.len() as f32;
+    let mut nav = ui.new_child(egui::UiBuilder::new().max_rect(top).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    nav_buttons(app, &mut nav, menu_room);
+    right_icons(app, ui, t, top, &primary);
+
+    // Reserve space for the save warning as well, so showing it never moves a focused field.
+    let appearance_slot = bottom.right() - ICON_INSET - ICON_PITCH * secondary.len() as f32;
+    let search = Rect::from_min_max(pos2(bottom.left(), bottom.center().y - 14.0), pos2(appearance_slot - 54.0, bottom.center().y + 14.0));
+    search_field(app, ui, t, search);
+    filter_button(app, ui, t, search);
+    let x = right_icons(app, ui, t, bottom, &secondary);
+    appearance_button(app, ui, t, bottom, x);
 }
 
 /// Sidebar toggle, back/forward and, without a native menu bar, the in-window menus.
@@ -115,6 +147,7 @@ fn search_field(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect
     );
     let mut child =
         ui.new_child(egui::UiBuilder::new().max_rect(sr.shrink2(vec2(10.0, 4.0))).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    child.set_clip_rect(child.clip_rect().intersect(sr));
     let empty = app.ui.search.is_empty();
     if empty && !focused {
         let g = child.painter().layout_no_wrap(crate::i18n::tr("Search Photos").into(), t.font(13.5), t.text_dim);
@@ -179,9 +212,9 @@ fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rec
 }
 
 /// The right-side action icons; returns the x where the next icon would go.
-fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
+fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, icons: &[&str]) -> f32 {
     // right icons
-    let mut x = full.right() - 18.0;
+    let mut x = full.right() - ICON_INSET;
     // saving is failing: a warning shows until a save succeeds (nothing is shown otherwise)
     let unsaved = app.session.unsaved().map(|(n, e)| unsaved_tip(n, e));
     let cloud_tip = unsaved.as_deref().unwrap_or_default();
@@ -199,6 +232,9 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
         ("import", Icon::Plus, import_tip.as_str(), "file.addPhotos"),
         ("bell", Icon::Bell, "Activity", "panel.activity"),
     ] {
+        if !icons.is_empty() && !icons.contains(&id) {
+            continue;
+        }
         let warn = id == "cloud" && unsaved.is_some();
         if id == "cloud" && !warn {
             continue;
@@ -231,7 +267,7 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
         {
             app.toast_error(ui.ctx(), e);
         }
-        x -= 40.0;
+        x -= ICON_PITCH;
     }
     x
 }

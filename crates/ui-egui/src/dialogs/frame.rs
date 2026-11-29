@@ -38,6 +38,10 @@ pub(super) fn clicked_backdrop(ctx: &egui::Context, window: egui::Rect, title_ba
 /// Room kept free above and below a dialog (#781).
 pub(super) const DIALOG_SCREEN_MARGIN: f32 = 12.0;
 
+pub(super) fn compact(ui: &egui::Context) -> bool {
+    ui.content_rect().width() < 620.0
+}
+
 /// A dialog's title bar, frame and button row before the first frame measures them.
 pub(super) const DIALOG_CHROME_GUESS: f32 = 100.0;
 
@@ -116,10 +120,15 @@ pub(super) fn num(ui: &mut egui::Ui, spec: &ControlSpec, v: &mut f64) -> bool {
 
 pub(super) fn field<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let t = Tokens::get(ui.ctx());
+    let label = egui::RichText::new(crate::i18n::tr(label)).color(t.text_label);
+    if compact(ui.ctx()) {
+        ui.label(label);
+        return add(ui);
+    }
     ui.horizontal(|ui| {
         ui.allocate_ui_with_layout(egui::vec2(LABEL_W, 24.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.set_min_width(LABEL_W);
-            ui.label(egui::RichText::new(crate::i18n::tr(label)).color(t.text_label));
+            ui.label(label);
         });
         add(ui)
     })
@@ -137,11 +146,18 @@ pub(super) fn trailing_button_row(ui: &mut egui::Ui, add: impl FnOnce(&mut egui:
 /// A labelled row of mutually exclusive choice buttons (ids `button:{id}-{index}`).
 pub(super) fn choices<V: PartialEq + Copy>(ui: &mut egui::Ui, label: &str, id: &str, options: &[(V, &str)], value: &mut V) {
     field(ui, label, |ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
-        for (i, (v, l)) in options.iter().enumerate() {
-            if crate::widgets::text_button(ui, &format!("{id}-{i}"), l, *value == *v).clicked() {
-                *value = *v;
+        let mut buttons = |ui: &mut egui::Ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            for (i, (v, l)) in options.iter().enumerate() {
+                if crate::widgets::text_button(ui, &format!("{id}-{i}"), l, *value == *v).clicked() {
+                    *value = *v;
+                }
             }
+        };
+        if compact(ui.ctx()) {
+            ui.horizontal_wrapped(buttons);
+        } else {
+            buttons(ui);
         }
     });
 }
