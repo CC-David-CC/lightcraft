@@ -40,6 +40,7 @@ impl LightcraftApp {
             recording_shortcut: None,
             text_focus: false,
             headless_host: false,
+            workspace_library: false,
             notices: vec![],
             updates_rt: Default::default(),
             quit_prompt: None,

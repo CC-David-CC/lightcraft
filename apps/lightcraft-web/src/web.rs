@@ -693,6 +693,7 @@ impl WebApp {
             services.restore_library = None;
         }
         let mut app = LightcraftApp::new(session, services).with_chinese_font(chinese_font);
+        app.workspace_library = account.is_some();
         let ui_written = files.get("ui.json").unwrap_or_default();
         // an arrangement from an older docking version starts again from the default
         let mut saved = serde_json::from_slice::<serde_json::Value>(&ui_written).unwrap_or_default();

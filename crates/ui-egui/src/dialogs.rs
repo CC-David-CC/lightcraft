@@ -2048,6 +2048,9 @@ fn about_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut 
                 "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
                 crate::theme::font_credits(app.chinese_font.is_some())
             ));
+            if app.workspace_library {
+                return;
+            }
             ui.add_space(10.0);
             let r = crate::button::Button::new("Join the ArtCraft Discord")
                 .primary()

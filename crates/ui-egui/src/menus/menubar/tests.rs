@@ -373,6 +373,18 @@ fn select_by_submenu_and_text_prompt() {
 }
 
 #[test]
+fn workspace_help_opens_the_photo_tour_and_omits_project_actions() {
+    let mut app = app();
+    app.workspace_library = true;
+    let menus = menu_bar(&app);
+    let items = &menus.iter().find(|(title, _)| title == "Help").unwrap().1;
+    assert!(find(items, "app.help").is_some() && find(items, "app.about").is_some());
+    assert!(find(items, "app.discord").is_none() && find(items, "app.checkForUpdates").is_none());
+    run_item(&mut app, "app.help", Value::Null).unwrap();
+    assert!(matches!(app.ui.dialog, Some(crate::state::Dialog::Welcome { page: 0 })));
+}
+
+#[test]
 fn help_opens_the_docs_and_merge_last_needs_photos() {
     let mut app = app();
     let opened = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));

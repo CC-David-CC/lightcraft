@@ -27,6 +27,13 @@ pub const LINKS: &[(&str, &str, &str)] = &[
 /// Where feedback and bug reports go.
 pub const FEEDBACK: &str = "https://github.com/storytold/lightcraft/issues/new";
 
+impl crate::LightcraftApp {
+    pub(crate) fn shows_command(&self, id: &str) -> bool {
+        !self.workspace_library
+            || !matches!(id, "app.discord" | "app.website" | "app.github" | "app.artcraft" | "app.feedback" | "app.checkForUpdates")
+    }
+}
+
 /// The URL behind a link command id.
 pub fn url_of(cmd: &str) -> Option<&'static str> {
     LINKS.iter().find(|(id, _, _)| *id == cmd).map(|(_, _, u)| *u)

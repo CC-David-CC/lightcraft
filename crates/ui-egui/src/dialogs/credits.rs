@@ -221,7 +221,9 @@ fn profile_url(c: &Contributor) -> String {
 
 /// A contributor's name as a link to their GitHub profile, with the whole line as its tooltip.
 fn name_link(app: &mut LightcraftApp, ui: &mut egui::Ui, c: &Contributor, names: NameMode) {
-    if ui.link(c.name(names)).on_hover_text(c.summary()).clicked() {
+    if app.workspace_library {
+        ui.label(c.name(names)).on_hover_text(c.summary());
+    } else if ui.link(c.name(names)).on_hover_text(c.summary()).clicked() {
         let _ = crate::links::open(app, &profile_url(c));
     }
 }
