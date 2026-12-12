@@ -87,6 +87,24 @@ fn export_dialog_cancel_is_on_screen_in_a_short_window() {
     assert!(h.app.export.is_none() && h.app.last_export_result.is_none(), "nothing exported");
 }
 
+#[test]
+fn export_format_and_confirmation_remain_reachable_in_portrait() {
+    for size in [[320.0, 610.0], [411.0, 650.0]] {
+        let mut h = export_dialog(size);
+        assert_fits(&h, &format!("Export at {size:?}"));
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, h.size);
+        for id in ["dropdown:exportFormat", "exportFormat:png"] {
+            assert!(screen.contains_rect(rect(&h, id)), "{id} at {size:?}");
+            let r = h.request("ui.clickWidget", json!({"id": id}), T);
+            assert_eq!(r["ok"], true, "{id} at {size:?}: {r}");
+            h.step();
+        }
+        let Some(crate::state::Dialog::Export { opts, .. }) = &h.app.ui.dialog else { panic!("Export options should stay open") };
+        assert_eq!(opts.format, lightcraft_engine::export::ExportFormat::Png);
+        assert_fits(&h, &format!("PNG export at {size:?}"));
+    }
+}
+
 // Scenario: a window with room for it shows the Export dialog as before (no scrolling, same size)
 #[test]
 fn export_dialog_is_unchanged_in_a_tall_window() {

@@ -203,3 +203,23 @@ fn the_import_button_leaves_the_filter_and_appearance_icons_apart() {
         assert!(!filter.intersects(import), "{width} (native menu {native_menu}): filter {filter:?} meets import {import:?}");
     }
 }
+
+#[test]
+fn compact_toolbar_keeps_menu_search_and_photo_actions_separate() {
+    for width in [320.0, 411.0, 820.0] {
+        let a = app(lightcraft_engine::Session::with_demo());
+        let mut h = Headless::new(a, [width, 640.0], 1.0);
+        h.step();
+        h.step();
+        let rect = |id: &str| h.app.widgets.iter().find(|(name, _)| name == id).map(|(_, r)| *r).unwrap_or_else(|| panic!("{id} at {width}"));
+        let menu = if h.app.widgets.iter().any(|(name, _)| name == "menu:all") { "menu:all" } else { "menu:File" };
+        let controls = [menu, "field:search", "icon:filter", "icon:import", "icon:share", "icon:appearance"];
+        for (i, id) in controls.iter().enumerate() {
+            let r = rect(id);
+            assert!(r.left() >= 0.0 && r.right() <= width, "{id} is clipped at {width}: {r:?}");
+            for other in &controls[i + 1..] {
+                assert!(!r.intersects(rect(other)), "{id} meets {other} at {width}");
+            }
+        }
+    }
+}
