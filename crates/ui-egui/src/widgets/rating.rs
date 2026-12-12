@@ -186,8 +186,8 @@ mod tests {
                 });
             out.textures_delta.clear();
             let ids: Vec<String> = crate::widgets::take_registry(&ctx).into_iter().map(|(id, _)| id).collect();
-            assert!(ids.contains(&"effectStar:0".to_string()), "{ids:?}");
-            assert!(!ids.contains(&"effectStar:29".to_string()), "{ids:?}");
+            assert!(ids.iter().any(|i| i == "effectStar:0"), "{ids:?}");
+            assert!(!ids.iter().any(|i| i == "effectStar:29"), "{ids:?}");
         }
     }
 }

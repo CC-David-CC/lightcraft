@@ -1796,7 +1796,7 @@ fn keyword_list_filters_renames_and_suggests() {
     assert!(h.settle(SETTLE), "keyword suggestions did not settle");
     let r = h.request("ui.clickWidget", json!({"id": "kwSuggest:gelato"}), t);
     assert_eq!(r["ok"], true, "{r}");
-    assert!(h.app.session.catalog.photo(lightcraft_catalog::PhotoId(vis[1])).unwrap().meta.keywords.contains(&"gelato".to_string()));
+    assert!(h.app.session.catalog.photo(lightcraft_catalog::PhotoId(vis[1])).unwrap().meta.keywords.iter().any(|i| i == "gelato"));
     h.settle(SETTLE);
 }
 
@@ -1823,7 +1823,7 @@ fn the_rename_keyword_field_selects_pastes_and_cancels() {
     open(&mut h, "travel");
     ask(&mut h, "ui.text", json!({"text": "trips"}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
-    assert!(keywords(&h).contains(&"trips".to_string()) && !keywords(&h).contains(&"travel".to_string()), "{:?}", keywords(&h));
+    assert!(keywords(&h).iter().any(|i: &String| i == "trips") && !keywords(&h).iter().any(|i: &String| i == "travel"), "{:?}", keywords(&h));
     assert_eq!(h.app.ui.dialog, None);
     // the menu's Paste
     open(&mut h, "trips");
@@ -1831,13 +1831,13 @@ fn the_rename_keyword_field_selects_pastes_and_cancels() {
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keywordName", "button": "right"}));
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keywordName:paste"}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
-    assert!(keywords(&h).contains(&"weddings".to_string()), "{:?}", keywords(&h));
+    assert!(keywords(&h).iter().any(|i: &String| i == "weddings"), "{:?}", keywords(&h));
     // Esc cancels
     open(&mut h, "weddings");
     ask(&mut h, "ui.text", json!({"text": "parties"}));
     ask(&mut h, "ui.key", json!({"key": "Escape"}));
     assert_eq!(h.app.ui.dialog, None, "Esc closed the dialog");
-    assert!(keywords(&h).contains(&"weddings".to_string()), "renamed nothing: {:?}", keywords(&h));
+    assert!(keywords(&h).iter().any(|i: &String| i == "weddings"), "renamed nothing: {:?}", keywords(&h));
 }
 
 /// Return confirms the one-field dialogs: New Album, Rename Album, New Smart Album, Merge
@@ -1871,7 +1871,7 @@ fn return_confirms_the_one_field_dialogs() {
     assert!(album(&h, "Everything").is_some(), "New Smart Album");
     confirm(&mut h, Dialog::MergeKeywords { from: vec!["holiday".into()], into: String::new() }, "travel");
     let keywords = h.app.session.catalog.photo(lightcraft_catalog::PhotoId(first)).unwrap().meta.keywords.clone();
-    assert!(keywords.contains(&"travel".to_string()) && !keywords.contains(&"holiday".to_string()), "Merge Keywords: {keywords:?}");
+    assert!(keywords.iter().any(|i| i == "travel") && !keywords.iter().any(|i| i == "holiday"), "Merge Keywords: {keywords:?}");
     let prompt = Dialog::TextPrompt {
         title: "Rename Album".into(),
         hint: "Name".into(),
@@ -2534,13 +2534,13 @@ fn preview_only_raw_shows_badge_and_notices() {
     h.app.ui.right = crate::state::RightPanel::Edit;
     h.settle(SETTLE);
     let n = ids(&mut h, "notice:previewOnly:");
-    assert!(n.contains(&"notice:previewOnly:loupe".to_string()) && n.contains(&"notice:previewOnly:edit".to_string()), "{n:?}");
+    assert!(n.iter().any(|i: &String| i == "notice:previewOnly:loupe") && n.iter().any(|i: &String| i == "notice:previewOnly:edit"), "{n:?}");
     // with a Reload from Disk button (issue #662)
     assert_eq!(ids(&mut h, "button:reloadPreviewOnly:"), vec!["button:reloadPreviewOnly:edit".to_string()]);
     // Info
     h.app.ui.right = crate::state::RightPanel::Info;
     h.settle(SETTLE);
-    assert!(ids(&mut h, "notice:previewOnly:").contains(&"notice:previewOnly:info".to_string()));
+    assert!(ids(&mut h, "notice:previewOnly:").iter().any(|i: &String| i == "notice:previewOnly:info"));
     assert_eq!(ids(&mut h, "button:reloadPreviewOnly:"), vec!["button:reloadPreviewOnly:info".to_string()]);
     // …which re-reads the file and says what came of it (a demo photo has none to re-read)
     let r = h.request("ui.clickWidget", json!({"id": "button:reloadPreviewOnly:info"}), t);
@@ -3149,7 +3149,7 @@ fn hide_second_place_restores_alone(h: &mut Headless, path: &str, path2: &str) {
     assert_eq!(h.request("ui.clickWidget", json!({"id": "source:local:restoreHidden"}), t)["ok"], true);
     h.settle(SETTLE);
     let items = hide_menu(h);
-    assert!(items.contains(&format!("local:restoreHidden:{path}")) && items.contains(&"local:restoreHidden:all".to_string()), "{items:?}");
+    assert!(items.contains(&format!("local:restoreHidden:{path}")) && items.iter().any(|i| i == "local:restoreHidden:all"), "{items:?}");
     assert_eq!(h.request("ui.clickWidget", json!({"id": format!("local:restoreHidden:{path}")}), t)["ok"], true);
     h.settle(SETTLE);
     assert!(!h.app.ui.hidden_locations.iter().any(|x| x == path), "{:?}", h.app.ui.hidden_locations);
@@ -4090,7 +4090,7 @@ fn import_review_dialog() {
     assert_eq!(h.app.session.catalog.len(), n0 + 4);
     let album = h.app.session.catalog.albums().find(|a| a.name == "Card 1").expect("album").id;
     assert_eq!(h.app.session.catalog.album_count(album), 4);
-    assert!(h.app.session.catalog.photos().filter(|p| p.meta.keywords.contains(&"cardone".to_string())).count() == 4);
+    assert!(h.app.session.catalog.photos().filter(|p| p.meta.keywords.iter().any(|i: &String| i == "cardone")).count() == 4);
     assert_eq!(h.app.session.undo.len(), undo0 + 1, "one undo step");
     h.request("engine.execute", json!({"command": "edit.undo"}), t);
     assert_eq!(h.app.session.catalog.len(), n0);
@@ -4409,7 +4409,7 @@ fn readding_a_deleted_photo_shows_it_in_recently_deleted() {
         let items = &bar.iter().find(|(title, _)| title == "Photo").expect("Photo menu").1;
         items.iter().filter_map(|n| if let crate::menubar::MenuNode::Item { id, .. } = n { Some(id.clone()) } else { None }).collect()
     };
-    assert!(!photo_items(&h.app).contains(&"photo.restore".to_string()), "Restore only for deleted photos");
+    assert!(!photo_items(&h.app).iter().any(|i: &String| i == "photo.restore"), "Restore only for deleted photos");
 
     crate::import::start_paths(&mut h.app, paths.clone()).unwrap();
     finish_import(&mut h);
@@ -4419,7 +4419,7 @@ fn readding_a_deleted_photo_shows_it_in_recently_deleted() {
     assert_eq!(h.app.session.selection.ids, vec![id], "the restored photo is selected");
     let toast = h.app.ui.toast.clone().expect("toast").0;
     assert!(toast.contains("Restored 1 photo from Recently Deleted"), "{toast}");
-    assert!(!photo_items(&h.app).contains(&"photo.restore".to_string()));
+    assert!(!photo_items(&h.app).iter().any(|i: &String| i == "photo.restore"));
     // undo of the re-add puts it back in Recently Deleted; the trash view's menus offer Restore
     h.request("engine.execute", json!({"command": "edit.undo"}), t);
     assert!(h.app.session.catalog.photo(id).unwrap().deleted, "one undo step");
@@ -4428,8 +4428,8 @@ fn readding_a_deleted_photo_shows_it_in_recently_deleted() {
     h.settle(SETTLE);
     assert_eq!(h.app.session.source, lightcraft_engine::LibrarySource::RecentlyDeleted);
     let items = photo_items(&h.app);
-    assert!(items.contains(&"photo.restore".to_string()) && items.contains(&"photo.deletePermanently".to_string()), "{items:?}");
-    assert!(!items.contains(&"photo.delete".to_string()), "{items:?}");
+    assert!(items.iter().any(|i: &String| i == "photo.restore") && items.iter().any(|i: &String| i == "photo.deletePermanently"), "{items:?}");
+    assert!(!items.iter().any(|i: &String| i == "photo.delete"), "{items:?}");
     // a right-click on its filmstrip thumbnail opens the photo menu
     h.request("ui.set", json!({"view": "detail"}), t);
     h.settle(SETTLE);
@@ -4441,7 +4441,7 @@ fn readding_a_deleted_photo_shows_it_in_recently_deleted() {
     assert!(craft::ui::runtime::overlay::any_open(&h.view.ctx, craft::ui::runtime::overlay::OpenFilter::Any), "filmstrip context menu");
 
     // Empty Recently Deleted is offered while the trash is the source
-    assert!(photo_items(&h.app).contains(&"library.emptyRecentlyDeleted".to_string()));
+    assert!(photo_items(&h.app).iter().any(|i: &String| i == "library.emptyRecentlyDeleted"));
     let r = h.request("ui.menu.invoke", json!({"id": "photo.restore"}), t);
     assert_eq!(r["ok"], true, "{r}");
     assert!(!h.app.session.catalog.photo(id).unwrap().deleted, "restored");
@@ -4451,7 +4451,7 @@ fn readding_a_deleted_photo_shows_it_in_recently_deleted() {
     assert_eq!(h.app.session.selection.ids, vec![id]);
     let toast = h.app.ui.toast.clone().expect("toast").0;
     assert!(toast.contains("All Photos"), "{toast}");
-    assert!(!photo_items(&h.app).contains(&"library.emptyRecentlyDeleted".to_string()), "Empty is for the trash view only");
+    assert!(!photo_items(&h.app).iter().any(|i: &String| i == "library.emptyRecentlyDeleted"), "Empty is for the trash view only");
 
     // deleted permanently, the file imports afresh as a new photo
     h.request("engine.execute", json!({"command": "photo.delete", "params": {"ids": [id.0]}}), t);

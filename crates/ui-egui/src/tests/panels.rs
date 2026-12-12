@@ -464,7 +464,7 @@ fn dragging_a_header_moves_its_section() {
     // folders too: photos imported from a folder
     let mut h = folders_app_sized(&["/pics/trip/a.jpg"], [1400.0, 1400.0]);
     let usual = sections_drawn(&h);
-    let with_local = usual.contains(&"local".to_string());
+    let with_local = usual.iter().any(|i| i == "local");
     let listed = |ids: &[&str]| ids.iter().filter(|s| with_local || **s != "local").map(|s| s.to_string()).collect::<Vec<_>>();
     assert_eq!(usual, listed(&["albums", "local", "byDate", "folders", "keywords"]));
     assert!(has(&h, "sidebarEmpty:keywords"), "no keywords in this library: the section says so and stays");

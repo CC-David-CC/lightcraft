@@ -109,7 +109,7 @@ fn a_word_from_a_row_a_hint_or_a_button_finds_its_section() {
     filter(&mut h, "Interface");
     let on_the_tab = found(&h);
     assert!(on_the_tab.len() >= 4 && on_the_tab.iter().all(|id| id.starts_with("interface:")), "{on_the_tab:?}");
-    assert!(on_the_tab.contains(&"interface:Filmstrip".to_string()), "a section that does not say the word itself: {on_the_tab:?}");
+    assert!(on_the_tab.iter().any(|i| i == "interface:Filmstrip"), "a section that does not say the word itself: {on_the_tab:?}");
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn every_word_typed_has_to_be_there() {
     show(&mut h, "general");
     filter(&mut h, "cache");
     let cache = found(&h);
-    assert!(cache.len() > 1 && cache.contains(&"performance:Preview cache".to_string()), "{cache:?}");
+    assert!(cache.len() > 1 && cache.iter().any(|i| i == "performance:Preview cache"), "{cache:?}");
     // When a second word narrows it
     filter(&mut h, "cache disk");
     assert_eq!(found(&h), ["performance:Preview cache"]);
@@ -187,7 +187,7 @@ fn choosing_what_starts_a_tab_shows_the_top_of_its_page() {
     assert!(rect(&h, "heading:Library").unwrap().top() < room.top(), "General is scrolled down");
     // When what is above its first heading (the language) is found and chosen
     filter(&mut h, "language");
-    assert!(found(&h).contains(&"general:".to_string()), "{:?}", found(&h));
+    assert!(found(&h).iter().any(|i| i == "general:"), "{:?}", found(&h));
     click(&mut h, "settingsFound:general:");
     h.settle(T);
     for _ in 0..60 {
@@ -206,7 +206,7 @@ fn return_opens_the_first_result() {
     h.settle(T);
     steps(&mut h);
     assert_eq!(h.app.ui.dialog, Some(Dialog::Settings { tab: "import".into() }));
-    assert!(headings(&h).contains(&"XMP sidecars".to_string()));
+    assert!(headings(&h).iter().any(|i| i == "XMP sidecars"));
     assert!(found(&h).is_empty());
 }
 
@@ -221,7 +221,7 @@ fn esc_empties_the_filter_and_a_second_esc_closes_settings() {
     // Then the filter is empty, the tab that was open shows its page again, and Settings is open
     assert!(found(&h).is_empty());
     assert_eq!(h.app.ui.dialog, Some(Dialog::Settings { tab: "import".into() }));
-    assert!(headings(&h).contains(&"Raw defaults".to_string()));
+    assert!(headings(&h).iter().any(|i| i == "Raw defaults"));
     // And a second Esc closes Settings
     key(&mut h, "Escape");
     assert!(h.app.ui.dialog.is_none());
@@ -235,7 +235,7 @@ fn opening_a_tab_empties_the_filter() {
     click(&mut h, "button:settingsTab-performance");
     assert_eq!(h.app.ui.dialog, Some(Dialog::Settings { tab: "performance".into() }));
     assert!(found(&h).is_empty());
-    assert!(headings(&h).contains(&"Rendering".to_string()), "Performance shows its page");
+    assert!(headings(&h).iter().any(|i| i == "Rendering"), "Performance shows its page");
 }
 
 #[test]
@@ -278,7 +278,7 @@ fn the_filter_is_empty_when_settings_is_opened_again() {
     steps(&mut h);
     show(&mut h, "general");
     assert!(found(&h).is_empty() && !says(&h, "sidecar names"));
-    assert!(headings(&h).contains(&"Startup".to_string()));
+    assert!(headings(&h).iter().any(|i| i == "Startup"));
 }
 
 #[test]
@@ -327,7 +327,7 @@ fn esc_on_a_result_empties_the_filter_and_leaves_settings_open() {
     key(&mut h, "Escape");
     // Then the filter is emptied and Settings is still open on the tab it was on
     assert_eq!(h.app.ui.dialog, Some(Dialog::Settings { tab: "import".into() }));
-    assert!(found(&h).is_empty() && headings(&h).contains(&"Raw defaults".to_string()));
+    assert!(found(&h).is_empty() && headings(&h).iter().any(|i| i == "Raw defaults"));
     // And the next Esc closes Settings
     key(&mut h, "Escape");
     assert!(h.app.ui.dialog.is_none());

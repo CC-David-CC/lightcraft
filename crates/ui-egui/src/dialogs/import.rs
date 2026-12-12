@@ -364,7 +364,7 @@ mod tests {
         assert_eq!(dup_counts(&d), (0, 1, 0), "adding in place: not skipped");
         d.copy = true;
         assert!(!d.importable(5), "copying leaves it where it is");
-        assert!(!d.selected_paths().contains(&"img5.jpg".to_string()));
+        assert!(!d.selected_paths().iter().any(|i| i == "img5.jpg"));
         assert_eq!(dup_counts(&d), (1, 1, 0));
         assert!(!d.is_browsed(3), "a duplicate isn't browsed");
         // its library twin is in Recently Deleted: still offered in place ("Import as new" brings it in), never copied
@@ -568,7 +568,7 @@ mod tests {
         assert!(!d.checked[3], "the type toggle leaves it out");
         d.click(3, false);
         assert!(d.checked[3], "a click checks it");
-        assert!(d.selected_paths().contains(&"img3.jpg".to_string()));
+        assert!(d.selected_paths().iter().any(|i| i == "img3.jpg"));
         d.click(3, false);
         assert!(!d.checked[3]);
         // a plain duplicate (not in Recently Deleted) still can't be checked

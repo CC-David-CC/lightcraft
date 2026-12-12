@@ -51,13 +51,13 @@ fn keywords_section_draws_only_the_rows_near_the_screen() {
     assert_eq!(h.app.caches.keyword_tree(&h.app.session.catalog).len(), KEYWORDS as usize);
     let rows = keyword_rows(&h);
     assert!(!rows.is_empty() && rows.len() < 100, "{} of {KEYWORDS} keyword rows drawn", rows.len());
-    assert!(rows.contains(&"Keyword 00000".to_string()), "{rows:?}");
+    assert!(rows.iter().any(|i| i == "Keyword 00000"), "{rows:?}");
     // all the way down
     crate::tests_panels::scroll_sidebar(&mut h, -(KEYWORDS as f32) * 40.0);
     let rows = keyword_rows(&h);
     assert!(!rows.is_empty() && rows.len() < 100, "{} of {KEYWORDS} keyword rows drawn", rows.len());
-    assert!(rows.contains(&"Keyword 01999".to_string()), "the last keyword is reached: {rows:?}");
-    assert!(!rows.contains(&"Keyword 00000".to_string()), "{rows:?}");
+    assert!(rows.iter().any(|i| i == "Keyword 01999"), "the last keyword is reached: {rows:?}");
+    assert!(!rows.iter().any(|i| i == "Keyword 00000"), "{rows:?}");
 }
 
 /// Timings on a library the size of the report's (58,000 photos): `cargo test --release -p

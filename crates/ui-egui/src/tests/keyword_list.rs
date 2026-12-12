@@ -61,7 +61,7 @@ fn the_keyword_list_shows_every_keyword() {
     run(&mut h, "keyword.create", json!({"name": "Weddings", "parent": "Events"}));
     assert!(has(&h, "keywordRow:Events"), "a keyword with no photos is listed");
     assert!(!has(&h, "keywordRow:Events|Weddings"), "inside a closed level");
-    assert!(!listed(&mut h).contains(&"Events|Weddings".to_string()), "not listed (rather than out of view)");
+    assert!(!listed(&mut h).iter().any(|i| i == "Events|Weddings"), "not listed (rather than out of view)");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordRowToggle:Events"}));
     assert!(has(&h, "keywordRow:Events|Weddings"));
     assert!(has(&h, "keywordCount:mountains"), "photo counts are shown");
@@ -77,12 +77,12 @@ fn the_tick_box_gives_a_keyword_to_the_selection() {
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keywordFilter"}));
     ask(&mut h, "ui.text", json!({"text": "wedd"}));
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordCheck:Weddings"}));
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"Weddings".to_string())), "given to both");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "Weddings")), "given to both");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordCheck:Weddings"}));
-    assert!(ids.iter().all(|id| !keywords_of(&h, *id).contains(&"Weddings".to_string())), "taken from both");
+    assert!(ids.iter().all(|id| !keywords_of(&h, *id).iter().any(|i| i == "Weddings")), "taken from both");
     run(&mut h, "photo.setMeta", json!({"ids": [ids[0]], "addKeywords": ["Weddings"]}));
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordCheck:Weddings"}));
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"Weddings".to_string())), "some had it: now all do");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "Weddings")), "some had it: now all do");
 }
 
 /// Typing in the filter box keeps the keywords whose name holds the text, with their parents.
@@ -134,7 +134,7 @@ fn plus_creates_a_keyword_inside_the_picked_one() {
     assert_eq!(h.app.ui.dialog, None);
     let i = info(&mut h, "mountains|Alps");
     assert_eq!((i["listed"].as_bool(), i["synonyms"].clone()), (Some(true), json!(["peaks", "summits"])), "{i}");
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"mountains|Alps".to_string())), "given to the selection");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "mountains|Alps")), "given to the selection");
 }
 
 /// Double-clicking a keyword edits it (Edit Keyword Tag): the dialog shows what it is, and a new
@@ -335,12 +335,12 @@ fn cmd_alt_shift_k_sets_the_keyword_shortcut_and_shift_k_toggles_it() {
     ask(&mut h, "ui.key", json!({"key": "K", "shift": true}));
     for id in &ids {
         let k = keywords_of(&h, *id);
-        assert!(k.contains(&"Weddings".to_string()) && k.iter().any(|x| x.eq_ignore_ascii_case("beach")), "{k:?}");
+        assert!(k.iter().any(|i| i == "Weddings") && k.iter().any(|x| x.eq_ignore_ascii_case("beach")), "{k:?}");
     }
     ask(&mut h, "ui.key", json!({"key": "K", "shift": true}));
     for id in &ids {
         let k = keywords_of(&h, *id);
-        assert!(!k.contains(&"Weddings".to_string()) && !k.iter().any(|x| x.eq_ignore_ascii_case("beach")), "taken off again: {k:?}");
+        assert!(!k.iter().any(|i| i == "Weddings") && !k.iter().any(|x| x.eq_ignore_ascii_case("beach")), "taken off again: {k:?}");
     }
     ask(&mut h, "ui.key", json!({"key": "K", "cmd": true, "alt": true, "shift": true}));
     assert!(
@@ -406,7 +406,7 @@ fn a_photos_menu_adds_the_keyword_shortcut() {
     ask(&mut h, "ui.clickWidget", json!({"id": "button:contextAddKeywordShortcut"}));
     for id in &ids {
         let k = keywords_of(&h, *id);
-        assert!(k.contains(&"Weddings".to_string()) && k.contains(&"Events|Ceremony".to_string()), "{k:?}");
+        assert!(k.iter().any(|i| i == "Weddings") && k.iter().any(|i| i == "Events|Ceremony"), "{k:?}");
     }
 }
 
@@ -468,7 +468,7 @@ fn dropping_photos_on_a_keyword_tags_them() {
     let (mut h, ids) = keywords_panel_at([1400.0, 2400.0]);
     run(&mut h, "keyword.create", json!({"name": "Portugal"}));
     drag(&mut h, &format!("thumb:{}", ids[0]), "keywordRow:Portugal");
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"Portugal".to_string())), "the selection got it");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "Portugal")), "the selection got it");
     assert!(h.app.ui.dragging_photos.is_none());
 }
 
@@ -614,7 +614,7 @@ fn typed_keywords_go_inside_the_default_parent() {
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     let k = keywords_of(&h, ids[0]);
     for want in ["Events|Birthdays", "mountains", "Places|Lisbon"] {
-        assert!(k.contains(&want.to_string()), "{want}: {k:?}");
+        assert!(k.iter().any(|i| i == want), "{want}: {k:?}");
     }
 }
 
@@ -752,7 +752,7 @@ fn the_keyword_list_builds_only_the_rows_near_the_screen() {
     let mut h = many_keywords(KEYWORDS);
     let rows = keyword_rows(&h);
     assert!(!rows.is_empty() && rows.len() < 100, "{} of {KEYWORDS} keyword rows built", rows.len());
-    assert!(rows.contains(&"Keyword 00000".to_string()), "{rows:?}");
+    assert!(rows.iter().any(|i| i == "Keyword 00000"), "{rows:?}");
     // all the way down
     ask(&mut h, "ui.hoverWidget", json!({"id": "keywordList:topLevel"}));
     ask(&mut h, "ui.scroll", json!({"dx": 0, "dy": -(KEYWORDS as f32) * 40.0}));
@@ -762,7 +762,7 @@ fn the_keyword_list_builds_only_the_rows_near_the_screen() {
     let rows = keyword_rows(&h);
     assert!(!rows.is_empty() && rows.len() < 100, "{} of {KEYWORDS} keyword rows built", rows.len());
     assert!(rows.contains(&format!("Keyword {:05}", KEYWORDS - 1)), "the last keyword is reached: {rows:?}");
-    assert!(!rows.contains(&"Keyword 00000".to_string()), "{rows:?}");
+    assert!(!rows.iter().any(|i| i == "Keyword 00000"), "{rows:?}");
 }
 
 /// Given a keyword's menu open in a long list, when the list scrolls until its row is far out of
@@ -775,7 +775,7 @@ fn a_keywords_menu_stays_with_it_while_the_list_scrolls() {
     assert!(has(&h, "keywordMenu:defaultParent"), "the menu is open");
     ask(&mut h, "ui.hoverWidget", json!({"id": "keywordRow:Keyword 00004"}));
     ask(&mut h, "ui.scroll", json!({"dx": 0, "dy": -4000}));
-    assert!(!keyword_rows(&h).contains(&"Keyword 00000".to_string()), "the list scrolled: {:?}", keyword_rows(&h));
+    assert!(!keyword_rows(&h).iter().any(|i| i == "Keyword 00000"), "the list scrolled: {:?}", keyword_rows(&h));
     let hit = h.app.widget_hits.iter().rev().find(|(w, _)| w == "keywordRow:Keyword 00010").map(|(_, hit)| hit.interact_rect);
     assert!(hit.is_some_and(|r| !r.is_positive()), "the row is out of view: {hit:?}");
     assert!(has(&h, "keywordMenu:defaultParent"), "the menu is still open");
@@ -826,7 +826,7 @@ fn a_script_reveals_a_far_row_then_clicks_it() {
 fn revealing_a_keyword_opens_its_level_and_refuses_what_it_cannot_show() {
     let (mut h, _) = keywords_panel();
     run(&mut h, "keyword.create", json!({"name": "Weddings", "parent": "Events"}));
-    assert!(!listed(&mut h).contains(&"Events|Weddings".to_string()), "inside a closed level");
+    assert!(!listed(&mut h).iter().any(|i| i == "Events|Weddings"), "inside a closed level");
     ask(&mut h, "ui.revealWidget", json!({"id": "keywordShow:Events|Weddings"}));
     assert!(has(&h, "keywordShow:Events|Weddings"), "Events is open");
     let refused = |h: &mut Headless, id: &str| {

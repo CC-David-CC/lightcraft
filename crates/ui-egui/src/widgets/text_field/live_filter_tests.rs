@@ -121,7 +121,7 @@ fn keyword_filter_is_live_and_escape_restores_without_document_history() {
     assert_eq!(keyword_filter(&h), "Seam unique", "caller sees input in the input pass");
     assert!(has(&h, "keywordRow:Seam unique keyword"));
     assert!(!has(&h, "keywordRow:mountains"), "same-pass filtering, not Return-only");
-    assert!(!crate::tests::keyword_list::listed(&mut h).contains(&"mountains".to_string()), "filtered away, not out of view");
+    assert!(!crate::tests::keyword_list::listed(&mut h).iter().any(|i| i == "mountains"), "filtered away, not out of view");
     assert!(focused_on(&h, KEYWORDS), "typing keeps the actual text owner focused");
     key(&mut h, "Escape", false);
     assert_eq!(keyword_filter(&h), "");

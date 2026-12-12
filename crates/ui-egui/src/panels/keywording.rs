@@ -1314,7 +1314,7 @@ mod tests {
         let (c, _) = library(&[&["Lisbon"], &["lisbon"], &["LISBON", "Lisboa"]]);
         let got = offers(&c, &[], "lis").keywords;
         assert_eq!(got.len(), 2, "{got:?}");
-        assert!(got.iter().any(|k| k.eq_ignore_ascii_case("lisbon")) && got.contains(&"Lisboa".to_string()));
+        assert!(got.iter().any(|k| k.eq_ignore_ascii_case("lisbon")) && got.iter().any(|i| i == "Lisboa"));
     }
 
     /// Groups follow the tree: a keyword's groups come right after it, before a keyword whose name

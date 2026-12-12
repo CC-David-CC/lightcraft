@@ -59,7 +59,7 @@ fn rename_wave110_keyword_typing_replaces_name_and_return_applies() {
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     assert_eq!(h.app.ui.dialog, None);
     let keywords = &h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.keywords;
-    assert!(keywords.contains(&"travel".to_string()) && !keywords.contains(&"holiday".to_string()), "{keywords:?}");
+    assert!(keywords.iter().any(|i| i == "travel") && !keywords.iter().any(|i| i == "holiday"), "{keywords:?}");
 }
 
 #[test]

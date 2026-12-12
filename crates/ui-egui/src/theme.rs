@@ -932,7 +932,7 @@ mod tests {
             assert_eq!(names.first().map(String::as_str), Some(primary));
             assert_eq!(names.get(1 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
         }
-        assert!(definitions.families.get(&FontFamily::Monospace).is_some_and(|names| names.contains(&WEB_CHINESE_FONT.to_string())));
+        assert!(definitions.families.get(&FontFamily::Monospace).is_some_and(|names| names.iter().any(|i: &String| i == WEB_CHINESE_FONT)));
 
         if embedded.is_some() {
             let ctx = egui::Context::default();

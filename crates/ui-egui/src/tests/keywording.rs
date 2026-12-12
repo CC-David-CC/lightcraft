@@ -68,9 +68,9 @@ fn the_chips_are_the_selections_keywords() {
 fn only_the_cross_removes_a_keyword() {
     let (mut h, ids) = two_selected();
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordChip:beach"}));
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"beach".to_string())), "a click on the chip keeps it");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "beach")), "a click on the chip keeps it");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordChipRemove:beach"}));
-    assert!(ids.iter().all(|id| !keywords_of(&h, *id).contains(&"beach".to_string())), "× took it off both");
+    assert!(ids.iter().all(|id| !keywords_of(&h, *id).iter().any(|i| i == "beach")), "× took it off both");
 }
 
 /// A chip's menu acts on the selection, never on the whole library: give a keyword only some have
@@ -85,7 +85,7 @@ fn a_chips_menu_acts_on_the_selection() {
     }
     assert!(!has(&h, "keywordChipMenu:delete"), "no library-wide delete");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordChipMenu:add"}));
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"Weddings".to_string())), "given to both");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "Weddings")), "given to both");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordChip:Weddings", "button": "right"}));
     assert!(!has(&h, "keywordChipMenu:add"), "both have it now");
     ask(&mut h, "ui.clickWidget", json!({"id": "keywordChipMenu:edit"}));
@@ -103,14 +103,14 @@ fn the_add_keyword_box_pastes_adds_and_gives_up() {
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     for id in &ids {
         let k = keywords_of(&h, *id);
-        assert!(k.contains(&"travel".to_string()) && k.contains(&"sunset".to_string()), "{k:?}");
+        assert!(k.iter().any(|i| i == "travel") && k.iter().any(|i| i == "sunset"), "{k:?}");
     }
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keyword"}));
     ask(&mut h, "ui.text", json!({"text": "harbour"}));
     ask(&mut h, "ui.key", json!({"key": "Escape"}));
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keyword"}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
-    assert!(ids.iter().all(|id| !keywords_of(&h, *id).contains(&"harbour".to_string())), "Esc gave it up");
+    assert!(ids.iter().all(|id| !keywords_of(&h, *id).iter().any(|i| i == "harbour")), "Esc gave it up");
 }
 
 /// ⌘K (Ctrl+K) is Add Keywords: it shows the Keywords panel, opens Keywording when it is folded
@@ -126,7 +126,7 @@ fn cmd_k_puts_the_cursor_in_the_add_keyword_box() {
     assert!(crate::panels::keywording::field_focused(&h.view.ctx), "the box has the cursor");
     ask(&mut h, "ui.text", json!({"text": "harbour"}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
-    assert!(ids.iter().all(|id| keywords_of(&h, *id).contains(&"harbour".to_string())), "typed and given to both");
+    assert!(ids.iter().all(|id| keywords_of(&h, *id).iter().any(|i| i == "harbour")), "typed and given to both");
     assert!(!crate::panels::keywording::field_focused(&h.view.ctx), "Return gave up the cursor");
     ask(&mut h, "ui.key", json!({"key": "K", "cmd": true}));
     assert_eq!(h.app.ui.right, crate::state::RightPanel::Keywords, "pressed again: the panel stays");
@@ -317,7 +317,7 @@ fn a_keyword_shows_that_one_inside_it_is_applied() {
     crate::tests::keyword_list::scroll_row_to(&mut h, "keywordRow:travel", 200.0);
     // folded: `travel` is the only row of the three, and says there is something inside
     assert!(has(&h, "keywordRow:travel") && !has(&h, "keywordRow:travel|Italy"), "folded");
-    assert!(!crate::tests::keyword_list::listed(&mut h).contains(&"travel|Italy".to_string()), "folded, not out of view");
+    assert!(!crate::tests::keyword_list::listed(&mut h).iter().any(|i| i == "travel|Italy"), "folded, not out of view");
     assert!(has(&h, "keywordInside:travel"));
     // (the rows are built: no dot means nothing inside, not out of view)
     assert!(has(&h, "keywordRow:beach") && has(&h, "keywordRow:Weddings"));
@@ -356,7 +356,7 @@ fn escape_gives_back_the_text_from_before_the_edit() {
     ask(&mut h, "ui.clickWidget", json!({"id": "field:keyword"}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     let k = keywords_of(&h, ids[0]);
-    assert!(k.contains(&"harbour".to_string()) && !k.contains(&"sea".to_string()), "{k:?}");
+    assert!(k.iter().any(|i| i == "harbour") && !k.iter().any(|i| i == "sea"), "{k:?}");
 }
 
 /// "Keywords & Containing Keywords" lists the selection's keywords with the keywords containing
@@ -1277,7 +1277,7 @@ fn enter_keywords_gives_up_an_edit_when_the_selection_changes() {
     ask(&mut h, "engine.execute", json!({"command": "library.select", "params": {"ids": [ids[1]]}}));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     let every: Vec<u64> = h.app.session.visible_cloned().iter().map(|p| p.0).collect();
-    assert!(every.iter().all(|id| !keywords_of(&h, *id).contains(&"harbor".to_string())), "nobody got harbor");
+    assert!(every.iter().all(|id| !keywords_of(&h, *id).iter().any(|i| i == "harbor")), "nobody got harbor");
     assert_eq!(keywords_of(&h, ids[0]), ["beach", "Weddings"]);
 }
 
