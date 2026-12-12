@@ -69,7 +69,9 @@ pub(super) fn choices<V: PartialEq + Copy + Send + Sync + 'static>(ui: &mut egui
         };
         // A short group keeps to one line, as main's chips did. A long one (the watermark's positions) wraps in the room.
         let one_line = measure(&mut *ui, 10_000.0).x.ceil();
-        let width = if !crate::dialogs::frame::compact(ui.ctx()) && one_line <= 560.0 { ui.available_width().max(one_line) } else { ui.available_width() }.max(1.0);
+        let width =
+            if !crate::dialogs::frame::compact(ui.ctx()) && one_line <= 560.0 { ui.available_width().max(one_line) } else { ui.available_width() }
+                .max(1.0);
         let size = measure(&mut *ui, width);
         let (rect, _) = ui.allocate_exact_size(egui::vec2(width, size.y.max(24.0)), egui::Sense::hover());
         let nav = if id == "exportWmAnchor" { craft::behavior::NavShape::bounded_grid(3) } else { craft::behavior::NavShape::Flat };
