@@ -109,7 +109,7 @@ pub fn all_commands(app: &LightcraftApp) -> Value {
             v
         })
         .collect();
-    for (id, label, sc, menu) in crate::menus::ui_commands() {
+    for (id, label, sc, menu) in crate::menus::ui_commands().filter(|c| app.shows_command(c.0)) {
         let sc = crate::shortcuts::binding(keymap, id, *sc);
         v.push(json!({"id": id, "label": label, "shortcut": sc, "menu": [menu], "enabled": crate::menus::ui_enabled(app, id), "ui": true}));
     }

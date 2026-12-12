@@ -712,6 +712,7 @@ impl WebApp {
             services.restore_library = None;
         }
         let mut app = LightcraftApp::new(session, services).with_chinese_font(chinese_font);
+        app.workspace_library = account.is_some();
         app.try_install_framework(&cc.egui_ctx)?;
         let ui_written = files.get("ui.json").unwrap_or_default();
         // an arrangement from an older docking version starts again from the default

@@ -79,6 +79,22 @@ pub fn framework_credits() -> &'static FrameworkCredits {
     })
 }
 
+/// Keep credit names and contribution counts without links out of the WebOS document.
+pub fn workspace_credits() -> &'static FrameworkCredits {
+    static CREDITS: std::sync::OnceLock<FrameworkCredits> = std::sync::OnceLock::new();
+    CREDITS.get_or_init(|| {
+        let rows = CONTRIBUTORS
+            .iter()
+            .map(|person| {
+                let mut row = FrameworkContributor::from(person);
+                row.profile = None;
+                row
+            })
+            .collect::<Vec<_>>();
+        FrameworkCredits::new(rows, MODELS.iter().map(FrameworkModelCredit::from).collect::<Vec<_>>(), TOTAL_COMMITS)
+    })
+}
+
 /// Which name to show. Display and real names fall back to the `@username` when not given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum NameMode {

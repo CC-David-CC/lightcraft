@@ -138,6 +138,10 @@ pub(super) fn sam_model_body(app: &mut LightcraftApp, ui: &mut egui::Ui, error: 
             {
                 app.toast_error(ui.ctx(), e);
             }
+            if app.workspace_library {
+                ui.label(crate::i18n::tr("Use brush or gradient masks when the SAM 3 model is unavailable in this library."));
+                return;
+            }
             if sam_link(ui, "link:samHelp", "How to install the model", SAM_HELP)
                 && let Err(e) = crate::links::open(app, SAM_HELP)
             {

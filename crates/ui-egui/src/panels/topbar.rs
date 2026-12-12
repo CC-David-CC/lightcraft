@@ -266,7 +266,7 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
             continue;
         }
         let warn = id == "cloud" && unsaved.is_some();
-        if id == "cloud" && !warn {
+        if !app.shows_command(cmd) || (id == "cloud" && !warn) {
             continue;
         }
         let r = Rect::from_center_size(pos2(x, full.center().y), vec2(28.0, 28.0));

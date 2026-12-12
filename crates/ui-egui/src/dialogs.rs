@@ -2228,18 +2228,21 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
         Some(commit) => format!("{} · Nightly build {}", crate::channel::display_version(), &commit[..commit.len().min(12)]),
         None => crate::channel::display_version(),
     };
-    let info = AboutInfo::new(crate::channel::name(), crate::i18n::tr("A clean-room, pure-Rust photo library and raw developer."), version)
-        .community(AboutLink::new(crate::i18n::tr("Join the ArtCraft Discord"), crate::links::DISCORD))
-        .links([
+    let info =
+        AboutInfo::new(crate::channel::name(), crate::i18n::tr("A clean-room, pure-Rust photo library and raw developer."), version).built_with(
+            crate::i18n::tr_format!("MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.", crate::theme::font_credits(app.chinese_font.is_some())),
+        );
+    let info = if app.workspace_library {
+        info
+    } else {
+        info.community(AboutLink::new(crate::i18n::tr("Join the ArtCraft Discord"), crate::links::DISCORD)).links([
             AboutLink::new(crate::i18n::tr("LightCraft website"), crate::links::APP_PAGE),
             AboutLink::new(crate::i18n::tr("Source code on GitHub"), crate::links::GITHUB),
             AboutLink::new(crate::i18n::tr("ArtCraft — more creative apps"), crate::links::WEBSITE),
         ])
-        .built_with(crate::i18n::tr_format!(
-            "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
-            crate::theme::font_credits(app.chinese_font.is_some())
-        ));
-    let dialog = AboutDialog::new(&info, credits::framework_credits());
+    };
+    let credits = if app.workspace_library { credits::workspace_credits() } else { credits::framework_credits() };
+    let dialog = AboutDialog::new(&info, credits);
     let ctx = root.ctx().clone();
     let (out, record) = craft::ui::runtime::inspect::record(root, egui::Id::unique("about-app-contract"), |ui| {
         craft::ui::runtime::overlay::stack_place(&ctx, STACK_DIALOG, egui::Id::unique("lightcraft.dialog"), || dialog.show(ui))
