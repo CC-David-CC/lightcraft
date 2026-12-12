@@ -653,7 +653,13 @@ fn shell(app: &mut LightcraftApp, host: &mut egui::Ui, blocked: bool) {
     // The window's hit belongs to the dialog's own layer, where its controls are.
     let layer = shown_layer.get().unwrap_or_else(|| framework_dialog_layer(id));
     // The dialog's own rect is its layer's: the area the overlay host shows it in.
-    let window_rect = ctx.memory(|m| m.area_rect(layer.id)).unwrap_or(output.response.rect);
+    // A content-capped overlay can be narrower than egui's stored area.
+    // Hit testing and accessibility should follow the visible dialog in portrait.
+    let window_rect = if matches!(dlg, Dialog::Export { .. }) && frame::compact(&ctx) {
+        output.response.rect
+    } else {
+        ctx.memory(|m| m.area_rect(layer.id)).unwrap_or(output.response.rect)
+    };
     let mut window = output.response.clone();
     window.layer_id = layer;
     window.rect = window_rect;
