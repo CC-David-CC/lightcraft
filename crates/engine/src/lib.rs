@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 //! The LightCraft engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`photo.rate`, `develop.set`,

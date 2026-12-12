@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 //! The LightCraft develop pipeline on the GPU (wgpu compute, WGSL kernels).
 //!
 //! The CPU pipeline (`lightcraft-pipeline`) is the reference: every kernel here is a port of a CPU
