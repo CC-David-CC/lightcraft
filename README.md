@@ -78,6 +78,25 @@
 
 <br>
 
+## Using the WebOS photo library
+
+This review branch opens the library ready for your first photo. Drop an
+image, press **E** to inspect it, then **4** to give it four stars. Save the
+library to Files. Open it again from Files to see the original and rating.
+Press **F1** for the tour and **Escape** to return. The standalone app keeps
+its existing startup behavior.
+
+In a guest preview on December 15, 2026, Chromium saved a small PNG and
+rating in 29 seconds on an NVIDIA RTX PRO 6000 and 35 seconds with explicit
+SwiftShader software rendering. Both reopened the same project and original
+photo. From launch through reopening took 81 and 98 seconds respectively.
+Tiling and restoring the window worked in both runs.
+
+The browser accessibility tree exposed no named tour controls in these
+runs. Screen reader operation, automatic software fallback, Intel graphics,
+physical touchscreens, large RAW files and signed-in library recovery still
+need testing. These results cover the private browser preview only.
+
 ## Edit like you mean it
 
 LightCraft is a complete darkroom in a single native app. Every adjustment is **non-destructive**, so your originals
