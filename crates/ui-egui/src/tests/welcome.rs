@@ -110,6 +110,25 @@ fn the_first_frame_opens_the_tour_for_a_window_host_only() {
     logic(&mut updated);
     assert!(matches!(updated.ui.dialog, Some(Dialog::WhatsNew)), "{:?}", updated.ui.dialog);
 
+    // The workspace host must not depend on a stored browser preference to start unblocked.
+    for seen in [None, Some("0.0.1".to_owned())] {
+        let mut workspace = fresh();
+        workspace.workspace_library = true;
+        workspace.ui.seen_version.clone_from(&seen);
+        logic(&mut workspace);
+        logic(&mut workspace);
+        assert!(workspace.ui.dialog.is_none(), "{:?}", workspace.ui.dialog);
+        assert_eq!(workspace.ui.seen_version, seen, "opening a library did not show a tour");
+        crate::menubar::run_item(&mut workspace, "app.help", serde_json::Value::Null).unwrap();
+        logic(&mut workspace);
+        assert!(matches!(workspace.ui.dialog, Some(Dialog::Welcome { page: 0 })));
+        workspace.ui.dialog = None;
+        logic(&mut workspace);
+        assert!(workspace.ui.dialog.is_none(), "the tour must stay closed after dismissal");
+        crate::menubar::run_item(&mut workspace, "app.whatsNew", serde_json::Value::Null).unwrap();
+        assert!(matches!(workspace.ui.dialog, Some(Dialog::WhatsNew)));
+    }
+
     // The first logic tick requests the process-wide GPU warm-up. A nextest process can otherwise
     // exit while the driver is still initializing, racing driver teardown (issue #620).
     #[cfg(not(target_arch = "wasm32"))]

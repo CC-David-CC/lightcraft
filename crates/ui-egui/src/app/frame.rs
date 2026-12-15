@@ -48,7 +48,10 @@ impl LightcraftApp {
         // closes or is dismissed. Choosing it here is only dueing it: the version is recorded
         // when the dialog is actually presented (`dialogs::show`), so a host that runs `logic`
         // and quits before a visible frame does not burn the tour.
-        if self.ui.dialog.is_none()
+        // WebOS opens directly into a library. Leave the tour and What's New in Help, even
+        // when this tab has no stored version. A first-frame drop can then proceed immediately.
+        if !self.workspace_library
+            && self.ui.dialog.is_none()
             && self.library_problem.as_ref().is_none_or(|p| p.dismissed)
             && let Some(dialog) = startup::open_at_startup(self.ui.seen_version.as_deref(), self.headless_host)
         {
