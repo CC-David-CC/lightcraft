@@ -103,7 +103,7 @@ pub fn prompt(app: &mut LightcraftApp, title: &str, hint: &str, value: &str, com
         Some(Dialog::TextPrompt { title: title.into(), hint: hint.into(), value: value.into(), command: command.into(), params, key: key.into() });
 }
 
-pub(super) fn field<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+pub(crate) fn field<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let t = Tokens::get(ui.ctx());
     let label = egui::RichText::new(crate::i18n::tr(label)).color(t.text_label);
     if compact(ui.ctx()) {
@@ -204,7 +204,10 @@ pub fn confirm_style(dlg: &Dialog) -> ConfirmStyle {
         | Dialog::EmptyRecentlyDeleted { .. }
         | Dialog::DeleteKeyword { .. }
         | Dialog::DeleteEffects { .. }
-        | Dialog::RemoveFolder { .. } => ConfirmStyle::Plain,
+        | Dialog::DeleteProfileGroup { .. }
+        | Dialog::DeletePresetGroup { .. }
+        | Dialog::RemoveFolder { .. }
+        | Dialog::TrashFiles(_) => ConfirmStyle::Plain,
         _ if only_shows(dlg) => ConfirmStyle::Plain,
         _ => ConfirmStyle::Primary,
     }
